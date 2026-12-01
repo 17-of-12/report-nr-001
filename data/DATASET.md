@@ -195,3 +195,21 @@ of twelve occurrences left the gate green, while removing the only occurrence of
 `+0.9842` failed it. Prose is not cell-bounded, so the mitigation there is still review
 plus the deny list plus the receipt digest in `data/`. A gate that claimed more than
 this would be lying about what it does.
+## What PASS 2c does not do (README binding)
+
+PASS 2c establishes that **every number the README prints exists in the registry**. It does not
+establish that a number is used in the **right context**: a claim could quote a registered value that
+belongs to a different metric and pass, because the check is per-token, not per-sentence-to-metric.
+
+Cell-level context binding exists for the manuscript's tables (`data/tables.json`, PASS 4), where each
+number is bound to a metric id and a named row and column. The README has no equivalent, and adding one
+means writing the prose claims and their metric ids into a registry by hand:
+
+```json
+{"claim": "pretrained memory did not transfer factual recall",
+ "metric": "m5b2b.margin_permuted", "renders": ["+0.0020"], "context": "PopQA, 337 items, 3 seeds"}
+```
+
+That is the right next step for this gate and it is **not done**. Until it is, treat PASS 2c as a
+typo-and-drift check on the README, not a semantic one. An external reader found a misused number that
+the manuscript table check would have caught and the README check would not.

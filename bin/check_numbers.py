@@ -69,7 +69,7 @@ spelling when the registry says so; see `data/tables.json` for that schema.
 
 Fresh-clone contract
 --------------------
-    python3 bin/check_numbers.py                        # paper/REPORT-NR-001-v1.tex + README.md
+    python3 bin/check_numbers.py                        # paper/REPORT-NR-001-v2.tex + README.md
     python3 bin/check_numbers.py --manuscript PATH
     python3 bin/check_numbers.py --readme PATH
     python3 bin/check_numbers.py --self-test            # normaliser, derivation,
@@ -89,7 +89,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-DEFAULT_MANUSCRIPT = ROOT / "paper" / "REPORT-NR-001-v1.tex"
+DEFAULT_MANUSCRIPT = ROOT / "paper" / "REPORT-NR-001-v2.tex"
 DEFAULT_README = ROOT / "README.md"
 REGISTRY = DATA / "registry.json"
 TABLES = DATA / "tables.json"
@@ -1387,7 +1387,7 @@ arm & hits & p \\
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--manuscript", default=str(DEFAULT_MANUSCRIPT),
-                    help="manuscript to check (default: paper/REPORT-NR-001-v1.tex)")
+                    help="manuscript to check (default: paper/REPORT-NR-001-v2.tex)")
     ap.add_argument("--readme", default=str(DEFAULT_README),
                     help="README to check for unregistered numbers (default: README.md)")
     ap.add_argument("--quiet", action="store_true", help="print only failures")
@@ -1415,7 +1415,7 @@ def main(argv=None):
         if not manuscript.exists():
             print(f"check_numbers: manuscript not found: {manuscript}", file=sys.stderr)
             print("check_numbers: pass --manuscript PATH (the manuscript is written by the "
-                  "controller at paper/REPORT-NR-001-v1.tex)", file=sys.stderr)
+                  "controller at paper/REPORT-NR-001-v2.tex)", file=sys.stderr)
             return 2
         readme_text = None
         if readme.exists():

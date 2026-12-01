@@ -3,9 +3,9 @@
 **Can a pretrained language model inherit the benefits of conditional memory without retraining its
 backbone?**
 
-17 of 12 Research · **Negative Results NR-001** · Revision 1 · December 2026
+17 of 12 Research · **Negative Results NR-001** · Revision 2 · December 2026
 
-[**Read the paper (PDF)**](paper/REPORT-NR-001-v1.pdf) · [Manuscript source](paper/REPORT-NR-001-v1.tex) ·
+[**Read the paper (PDF)**](paper/REPORT-NR-001-v2.pdf) · [Manuscript source](paper/REPORT-NR-001-v2.tex) ·
 [Experimental data](data/) · [Corrections and amendments](docs/CORRECTIONS-LOG.md) ·
 [Citation](#citation)
 
@@ -256,11 +256,13 @@ The gate runs seven passes and exits non-zero on any failure:
 | 4 table cells | every numeric table cell is bound to its metric, cell by cell |
 | 5 bibliography | every citation has verified metadata; no orphan entries |
 
-**What this establishes:** every number printed is the number in the registry, the registry recomputes
+**What this establishes:** consistency between the registered measurements, their recorded derivations,
+and the published manuscript — every printed number is the registered number, the registry recomputes
 from `data/`, and each derives from a receipt whose digest is recorded. **What it does not establish:**
-reproducibility. You cannot re-derive a receipt from this repository, because the corpora, the
-checkpoints and the per-item records are not redistributed. The honest claim is that nothing was invented
-or mis-transcribed, and that each number names its receipt.
+independent authentication of the underlying observations, or reproducibility. The gate cannot tell you
+that a measurement was made correctly, only that it is reported consistently; and you cannot re-derive a
+receipt from this repository, because the corpora, the checkpoints and the per-item records are not
+redistributed.
 
 CI runs both commands on every push (`.github/workflows/verify.yml`).
 
@@ -270,8 +272,8 @@ CI runs both commands on every push (`.github/workflows/verify.yml`).
 
 | path | what is there |
 |---|---|
-| [`paper/REPORT-NR-001-v1.tex`](paper/REPORT-NR-001-v1.tex) | the manuscript (house LaTeX format) |
-| [`paper/REPORT-NR-001-v1.pdf`](paper/REPORT-NR-001-v1.pdf) | the built report |
+| [`paper/REPORT-NR-001-v2.tex`](paper/REPORT-NR-001-v2.tex) | the manuscript (house LaTeX format) |
+| [`paper/REPORT-NR-001-v2.pdf`](paper/REPORT-NR-001-v2.pdf) | the built report |
 | [`data/`](data/) | every headline number with its derivation and receipt sha256; [`DATASET.md`](data/DATASET.md) explains what each block is and what is deliberately absent |
 | [`bin/check_numbers.py`](bin/check_numbers.py) | the seven-pass gate |
 | [`docs/CORRECTIONS-LOG.md`](docs/CORRECTIONS-LOG.md) | every correction, void and amendment |

@@ -20,7 +20,7 @@
 % ---- report identity: one place to change if the numbering line moves ----
 \newcommand{\reportline}{Negative Results}
 \newcommand{\reportid}{NR-001}
-\newcommand{\reportrev}{1}
+\newcommand{\reportrev}{2}
 
 \title{\bfseries Grafting Is Not Pretraining}
 \author{Shawn Austin \\[2pt] \small 17 of 12 Research \quad \texttt{austinsr@17of12.com}}
@@ -1529,11 +1529,22 @@ control for a recipient that has co-adapted to the table --- that arm was not ru
 \toprule
 revision & date & change \\
 \midrule
-1 & 2 Dec 2026 & First public revision. Consolidates six experiment blocks previously reported
+1 & 1 Dec 2026 & First public revision. Consolidates seven experiment blocks previously reported
 separately in the project's private record, and supersedes the component draft that covered only the
 donor arm. The voided first 8-head matrix is excluded and deny-listed by the number gate; the D-026
 analysis crash and the ridge-aliasing defect are recorded in the corrections log with the statement that
 no published number moved. \\
+\midrule
+2 & 1 Dec 2026 & Corrects five defects in revision 1, none of which changed a measured value.
+\textbf{Bibliography:} the primary source (arXiv:2601.07372) was misattributed to the author of this
+report and one entry attached an invented title to a live, unrelated identifier; both are fixed, all
+entries are now derived from retrieved metadata (PASS 5), and the incidents are recorded in the
+corrections log. \textbf{Table:} the zeroed arm's \tw{fast\_1} printed 0.10 where the data say 0.20 ---
+the prose and the underlying JSON were already correct --- and the gate now binds every table cell
+individually (PASS 4). \textbf{Claims:} one conclusion is restated as the hypothesis the results support
+rather than as a demonstrated requirement; pre-registration is described as internal rather than public;
+and verification is distinguished from reproducibility. Revision 1 remains retrievable at tag
+\tw{nr-001-rev1}. \\
 \bottomrule
 \end{tabularx}
 \end{center}

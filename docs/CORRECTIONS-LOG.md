@@ -389,3 +389,46 @@ The six deny-list entries map to entries 3 and 4 of this log. If a later revisio
 withdraws another number, it goes in both places: here with its mechanism, and in
 `bin/check_numbers.py` as a pattern that fails the build. Entry 6 is the mirror case —
 no number was withdrawn, and what changed is the gate (`data/tables.json` and PASS 4).
+## 2026-12-01 — Revision 1: fabricated citation and misattributed primary source
+
+**Report-NR-001, locations: Appendix A (References), bibliography entries `engram` and `rl`.**
+
+**What was published.** Revision 1 (`52bd675`, PDF `paper/REPORT-NR-001-v1.pdf`) carried two
+bibliographic defects, both found by an external reader within a day of publication:
+
+1. **The primary source was attributed to us.** The entry for arXiv:2601.07372 — the Engram paper this
+   entire programme is built on — read *"17 of 12 Research (2026). Conditional memory via scalable
+   lookup…"*. The paper is **Cheng, X.; Tian, R.; Zeng, W.; Dai, D.; Chen, Q.; Wang, B.; Xie, Z.; et al.**
+2. **A reference did not describe the work it pointed at.** Entry `rl` read *"Reinforcement learning for
+   LLM agents: a survey of the POMDP formulation. arXiv:2503.09572"*. That identifier resolves to a real
+   and unrelated paper — *Plan-and-Act: Improving Planning of Agents for Long-Horizon Tasks*
+   (Erdogan, Lee, Kim et al.) — so the title and the description were invented and attached to a live ID.
+   Unlike a dead identifier, this one sends a reader to the wrong work.
+
+**How it entered.** Both entries were typed from recall of the programme's internal research notes
+rather than derived from retrieved metadata, at the point in the writing pass where the bibliography was
+assembled last. The note that *did* hold correct author metadata (`docs/LITERATURE-VERIFICATION.md`,
+which lists authors for the same fifteen identifiers) was written in a different session and was not
+consulted. The gate at the time checked numbers and not citations, so nothing in the release process
+could see either defect: it had 299 numbers to bind and zero references.
+
+**What replaced it.** Both entries were re-derived from `arxiv.org` metadata and the `rl` entry was
+deleted rather than corrected — the sentence that cited it made a claim about RL-agent surveys that this
+report does not rely on, and a citation that has to be rewritten from scratch to be true is not worth
+keeping. The other fourteen arXiv entries were re-derived at the same time; two more corrections came
+out of that pass (the KernelBench title is *"Can LLMs Write Efficient GPU Kernels?"*, and the GateRQ
+entry had no title at all).
+
+**Whether a published number moved.** No. No measurement, interval or verdict changed.
+
+**What now prevents recurrence.** PASS 5 of the gate binds every `\bibitem` to
+`data/bibliography.json`, which holds the verified title, first three author surnames, year and
+identifier for all 24 works; a `\bibitem` with no entry fails, an entry with no `\bibitem` fails, and a
+mismatch in title, surname or year fails. `--online` re-fetches each identifier from the arXiv API and
+compares, which is how the metadata in that file was produced. The rule this incident establishes: **a
+bibliographic entry is a measurement, and is derived from retrieved metadata or not written at all.**
+
+**Residual risk the fix does not cover.** PASS 5 verifies that a citation matches the registry; it
+cannot verify that the work was read correctly, that the claim attributed to it appears in it, or that a
+paraphrase in the prose is faithful. Those remain human checks, and this incident is a reminder that the
+human check is the one that was skipped.
