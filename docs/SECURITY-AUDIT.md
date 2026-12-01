@@ -133,3 +133,38 @@ with a private system), a re-identification from the published digests, or prose
 describes a system precisely enough to locate it. `data/DATASET.md` records what is
 deliberately not published, and the receipts that remain in the programme repository are
 the residual risk this release accepts.
+
+## Published (2026-12-02)
+
+The repository was created and pushed with the organisation's GitHub App installation. Read-back from
+`api.github.com` after the push, not from the local tree:
+
+```
+repo    17-of-12/report-nr-001 | private False | default main
+desc    Grafting is not pretraining: a pre-registered negative result on post-hoc
+        conditional-memory grafts into frozen language models
+topics  conditional-memory, conditional-memory-graft, engram, frozen-backbone,
+        language-models, mechanistic-evaluation, negative-results, replication
+license MIT (GitHub-detected)
+commits ['52bd675', 'austinsr@17of12.com']
+branch  main, unprotected
+```
+
+**Commit identity.** The release history is a single commit authored
+`Shawn Austin <austinsr@17of12.com>`. The two working commits that preceded it carried the
+operator's personal address; they were not pushed. Squashing to an orphan commit before the
+first push is the only point at which that is cheap, and it is why it was done here rather
+than after publication.
+
+**What the public clone was verified against.** A fresh `git clone` of the published URL
+returns 24 tracked files and `python3 bin/check_numbers.py` passes 299/299 with 6/6
+deny-list entries absent — i.e. the gate runs from the published artefact, not only from
+the author's working tree. The PDF in the clone renders the intended author address, not a
+redaction placeholder.
+
+**Residual risk accepted.** The App installation is org-wide with `workflows: write`, so a
+token minted from that key can write CI to any repository in the organisation. Nothing in
+this repository configures CI or holds secrets, and no token was written into the tree, the
+commit, or `.git/config`; the push used a 0600 include-file that was removed immediately
+after and the installation token expires within the hour. The App-scope issue is an org
+concern recorded in the organisation's own notes, not something this release can fix.
