@@ -1,0 +1,18 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  numbers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: number gate
+        run: python3 bin/check_numbers.py
+      - name: gate self-test
+        run: python3 bin/check_numbers.py --self-test

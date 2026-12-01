@@ -8,7 +8,7 @@ authors:
     orcid: "https://orcid.org/0009-0008-8931-0783"
 type: software
 repository-code: "https://github.com/17-of-12/report-nr-001"
-date-released: "2026-12-02"
+date-released: "2026-12-01"
 license: MIT
 keywords:
   - conditional memory
@@ -17,3 +17,20 @@ keywords:
   - graft
   - pretraining
   - replication
+
+preferred-citation:
+  type: report
+  title: "Grafting Is Not Pretraining: A Pre-Registered Negative Result on Post-Hoc Conditional-Memory Grafts"
+  authors:
+    - family-names: "Austin"
+      given-names: "Shawn"
+      email: "austinsr@17of12.com"
+      orcid: "https://orcid.org/0009-0008-8931-0783"
+  institution:
+    name: "17 of 12 Research"
+  year: 2026
+  month: 12
+  report-number: "Negative Results NR-001"
+  version: "1"
+  url: "https://github.com/17-of-12/report-nr-001"
+  license: CC-BY-4.0

@@ -24,7 +24,7 @@
 
 \title{\bfseries Grafting Is Not Pretraining}
 \author{Shawn Austin \\[2pt] \small 17 of 12 Research \quad \texttt{austinsr@17of12.com}}
-\date{2 December 2026}
+\date{1 December 2026}
 \begin{document}
 
 \maketitle
@@ -72,7 +72,7 @@ does not condition long-form generation: in a 50-kernel HIP generation study the
 \textbf{3/10} tasks against base \textbf{5/10} and a zeroed-rows control \textbf{5/10}, with the
 injection live at 20 of 7,123 generated positions (\textbf{0.28\%}), changing \textbf{0 of 20} probed
 tokens despite a 24.0-nat deposit. (iii) It does not lift broad benchmarks: across \textbf{2,270}
-paired items (MMLU-1,000, ARC-Challenge-1,172, HumanEval-73, Lean-25) the content-attributable deltas
+paired items (MMLU-1,000 \cite{mmlu}, ARC-Challenge-1,172 \cite{arc}, HumanEval-73 \cite{humaneval}, Lean-25 \cite{lean}) the content-attributable deltas
 are \textbf{+0.0010} (p = 1.00), \textbf{-0.0009} (p = 1.00), \textbf{0.0000} (p = 1.00) and
 \textbf{-0.120} (p = 0.375), a composite of \textbf{-0.0013} (p = 0.63); the graft fires at the scored
 position on 100\% of MMLU and ARC items and moves logits by up to 5.8, so the null is a mechanism
@@ -86,7 +86,8 @@ narrow, content-dependent, paraphrase-tolerant within a written address set, ine
 capability enhancer, not a millions-of-facts knowledge base, and not a generation conditioner. The
 published broad gains are a joint-pretraining phenomenon: an iso-parameter reallocation in which the
 backbone learns to route local n-gram work into the table and to receive the reader's output. A frozen
-recipient has done neither, and no amount of table capacity substitutes for that co-adaptation.
+recipient has done neither, and in our measurements no amount of table capacity substituted for that
+co-adaptation.
 
 The report contributes the negative itself, the control pair that makes it auditable, and seven
 experiments in which every positive is bounded by a later null on the same code path. Its practical
@@ -98,7 +99,8 @@ a table.
 
 \subsection{The promise}
 
-Conditional memory separates \emph{what a model knows} from \emph{what a model computes with}. An
+Conditional memory \cite{engram,grafting} separates \emph{what a model knows} from \emph{what a model
+computes with}. An
 Engram-style layer hashes a local n-gram context into integer row indices, retrieves a dense row per
 index, and injects a learned function of those rows into the residual stream. The store is large, cheap
 to address, and --- in the published setting --- trained jointly with the backbone under a language-model
@@ -230,7 +232,8 @@ option that leaves the residual stream's consumers intact.
 \item \textbf{The three most load-bearing components are architectural, not storage.} Branch-specific
 fusion, context-aware gating and \textbf{tokenizer compression} rank first, second and third by ablation
 cost (\S6.2). The last is uncomfortable for any cross-tokenizer transplant: compression is part of what a
-trained table's addresses \emph{mean}.
+trained table's addresses \emph{mean}, and a tokenizer-agnostic module \cite{tokenizeragnostic} changes the
+address space rather than the table.
 \end{itemize}
 
 Read together: the paper's contribution is not ``add a table to a model''. It is ``a table \emph{plus} a
@@ -242,12 +245,12 @@ and gets noise.
 \textbf{Recipient.} Inkling 2 Mini, 26.4 B parameters ($\approx$3.4 B active per token), architecture
 \tw{inkling2}: 24 physical layers (12 non-looped + 12 looped $\times$3 = 48 layer visits), hidden
 2,304, GQA 24 query / 8 KV heads at head\_dim 128, 128 routed experts top-8, vocabulary 200,058,
-context 1,048,576. It ships \emph{no} conditional memory, which is what makes the transplant question
+context 1,048,576. It ships \emph{no} conditional memory \cite{inkling}, which is what makes the transplant question
 well posed. Weights are bf16 (26,068,156,416 parameters, 669 tensors, 0 trainable, re-hashed after every
 run); the backbone is frozen in every run reported here. The production artifact was never contacted;
 all work ran on a Strix Halo host (gfx1151) in a rootless container.
 
-\textbf{Donor.} The Engram tables of DeepSeek-V4.1-Flash (MIT), 24 columns of 256-wide rows, acquired by HTTP range
+\textbf{Donor.} The Engram tables of DeepSeek-V4.1-Flash \cite{donor} (MIT), 24 columns of 256-wide rows, acquired by HTTP range
 rather than a 101.5 GB download. Row counts --- 384,006,168 at layer 1, 384,016,682 at layer 14 --- are reproduced
 from our re-implementation of the donor's prime allocator and asserted against the safetensors shard
 headers before a byte is transferred. Row order inside \tw{wkv} was settled from the donor's own source
@@ -385,6 +388,13 @@ percentile CI.
 The pre-registration fixes decision rules, seeds, step budget and analyzer \emph{before} the numbers the
 rules govern exist. Every rule below was written into the decision record with a ``pre-registered
 before \ldots'' clause naming exactly what had not yet been measured.
+
+\textbf{This is internal pre-registration, not public pre-registration.} The decision record and its
+timestamps live in the programme's private repository; a reader of this release cannot verify that a
+rule preceded its measurement, only that the rule is stated and that the result is reported against it.
+We say so because the difference is material: an internally pre-registered result is protected against
+the authors' hindsight, not against a reader's reasonable doubt. Publishing independently timestamped
+decision records for future reports in this line is a stated aim, not something this revision did.
 
 \begin{table}[t]
 \centering
@@ -530,7 +540,7 @@ $\text{NLL}_{\text{perm}}-\text{NLL}_{\text{real}}$; per-seed values are consist
 0.0257 / 0.0230; M5b-1 0.0260 / 0.0259 / 0.0241), so the effect is not one seed. The table shows
 content sensitivity, not knowledge: a table can carry usable statistics without any fact being
 retrievable, which is exactly what \S\ref{sec:popqa} finds.}
-\label{tab:ladder}
+\label{tab:recon}
 \end{table}
 
 Three readings matter, and the first is what makes the third credible.
@@ -718,7 +728,8 @@ modes downstream are measured on a working one.
 
 \subsection{Donor knowledge does not transfer at this rung}\label{sec:popqa}
 
-The knowledge probe uses PopQA (long-tail entity questions with per-entity popularity; 14,267 rows, no
+The knowledge probe uses PopQA \cite{popqa} (long-tail entity questions with per-entity popularity;
+14,267 rows, no
 licence field declared, used as a research excerpt). Three pre-registered filters precede any model run.
 
 \begin{enumerate}
@@ -812,7 +823,7 @@ starts. The pre-registered design therefore splits the job: \textbf{stage A (con
 hardware fact its own write-frame question and reads the answer with the forced-length read of
 \S\ref{sec:d027k}; \textbf{stage B (write)} renders those answers as a plain-text notes block
 immediately before the answer cue and generates the whole module. The prompt states no gfx1151 fact of
-its own (a test pins this), uses upstream KernelBench's own HIP one-shot at pin \tw{423217d9} (MIT) in
+its own (a test pins this), uses upstream KernelBench's \cite{kernelbench} own HIP one-shot at pin \tw{423217d9} (MIT) in
 upstream's order (worked example \emph{before} the reference program), and is otherwise frozen. Five
 arms differ only in table content and reader state: \tw{base}, \tw{memory}, \tw{permuted},
 \tw{zeroed}, \tw{memory\_hidden} (LoopCD-Hidden $\omega = 0.3$, a free decoding variant carried as an
@@ -841,7 +852,7 @@ arm & correct & \tw{fast\_1} & median speedup (correct only) \\
 \tw{base} & 5/10 & 0.10 & 0.097 \\
 \tw{memory} & 3/10 & 0.10 & 0.657 \\
 \tw{permuted} & 3/10 & 0.10 & 0.657 \\
-\tw{zeroed} & 5/10 & 0.10 & 0.658 \\
+\tw{zeroed} & 5/10 & 0.20 & 0.658 \\
 \tw{memory\_hidden} & 4/10 & 0.10 & 0.775 \\
 \bottomrule
 \end{tabular}
@@ -1000,8 +1011,10 @@ would not invert one of the noes; \S\ref{sec:convergent} states what would count
 \textbf{The claim.} Grafting conditional memory onto a frozen language model does not reproduce the
 pretraining benefit. A post-hoc graft is a \textbf{retention-preserving short-answer recall overlay}:
 content-dependent, frame-general at a written address set, inert outside it, and not a capability
-enhancer. The capability benefit requires \textbf{co-adaptation} of backbone and table, which is
-precisely what the published setting has and a graft cannot.
+enhancer. The results support the hypothesis that reproducing the capability benefit requires
+\textbf{co-adaptation} of backbone and table --- which is what the published setting has and a graft does
+not --- but they do not establish it as a requirement: the co-trained arm was not run
+(\S\ref{sec:convergent}, item iv).
 
 \textbf{Why the graft fires and still buys nothing.} Three measured properties explain it, and they are
 not three ways of saying ``it did not work'':
@@ -1106,6 +1119,11 @@ nothing in this literature buys composition (two-hop over written facts lands at
 two-fact probes. There is also a published load curve for coverage-based writes --- 98.0\% at 50 facts
 falling to 12.7\% at 1,000, fit $102e^{-0.00212K}$, $R^2 = 0.98$ --- which bounds any coverage design
 including ours, and is the reason \S\ref{sec:50b} does not promise that scale fixes recall.
+Adjacent lines not tested here: a per-lookup precision policy for a quantised table \cite{gaterq},
+memory scaffolding that combines retrieval with activation steering to suppress memory-ignoring
+hallucination \cite{taskmemory}, semantically addressed low-rank operators \cite{aloe}, and the
+drift comparison between adapter fine-tuning and n-gram memory writes \cite{drift}. They bear on the
+deployment question, not on the transfer question this report measures.
 
 \textbf{Looped-model decoding.} LoopCD \cite{loopcd} contrasts a looped transformer's final-pass
 prediction with an earlier recurrent pass and reports large reasoning gains on small looped models
@@ -1117,7 +1135,7 @@ McNemar $p = 0.5$ at $n = 20$). The mechanism it relies on is measurably weaker 
 $\cos(h_1, h_R) = 0.10$ but pass-1 already agrees with the final pass's top-1 on 95.8\% of readout
 positions, and a 6-layer coda absorbs the contrast. This is consistent with the published gains
 compressing at high baselines, and it is why the variant was carried as a free arm rather than as a
-premise in \S\ref{sec:kernelgen}. The RL-agent line \cite{loop,rl} and the memory-efficient looped
+premise in \S\ref{sec:kernelgen}. The RL-agent line \cite{loop} and the memory-efficient looped
 architecture line \cite{melt} are noted as the end-use and architecture directions this report does not
 test.
 
@@ -1294,56 +1312,68 @@ table download.
 \begin{thebibliography}{99}\footnotesize
 
 \bibitem{engram}
-17 of 12 Research (2026). Conditional memory via scalable lookup: a new axis of sparsity for large
-language models. arXiv:2601.07372. Primary source for the MMLU/BBH/ARC/HumanEval/NIAH and PopQA deltas,
-the U-shaped allocation law, the CKA/LogitLens depth-substitution evidence and the component ablations
-cited in \S\ref{sec:contract-ablation}.
+Cheng, X.; Tian, R.; Zeng, W.; Dai, D.; Chen, Q.; Wang, B.; Xie, Z.; et al. (2026).
+Conditional memory via scalable lookup: a new axis of sparsity for large language models.
+arXiv:2601.07372. Primary source for the MMLU/BBH/ARC/HumanEval/NIAH and PopQA deltas, the
+U-shaped allocation law, the CKA/LogitLens depth-substitution evidence and the component
+ablations cited in \S\ref{sec:contract-ablation}.
 
 \bibitem{frozenmemory}
-Frozen memory is not enough: rethinking external memory as extraction. arXiv:2608.17050.
+Li, M.; Yu, G.; Wang, X.; Ji, S. (2026). Frozen memory is not enough: rethinking external memory as
+extraction. arXiv:2608.17050.
 
 \bibitem{deltangram}
-Delta N-gram. arXiv:2610.31125.
+Wu, H. (2026). Delta N-gram: forward-only continual writing into a language model's native n-gram
+memory. arXiv:2610.31125.
 
 \bibitem{drift}
-Representation drift under fine-tuning. arXiv:2610.14921.
+Wu, H. (2026). Representation drift in continual learning: LoRA versus n-gram memory.
+arXiv:2610.14921.
 
 \bibitem{engramedit}
-EngramEdit. arXiv:2610.10533.
+Cai, H.; Wei, R.; Wang, W.; Wu, C.; Song, N.; Li, Y.; Li, W. (2026). EngramEdit: decoupled knowledge
+updates in LLMs through conditional memory. arXiv:2610.10533.
 
 \bibitem{userasengram}
-User as Engram. arXiv:2606.19172.
+Li, B. (2026). User as Engram: internalizing per-user memory as local parametric edits.
+arXiv:2606.19172.
 
 \bibitem{taskmemory}
-TASK Memory. arXiv:2611.34762.
+Zhao, J.; Pu, Y.; Wang, J.; Wu, W. (2026). TASK Memory: beyond text-only memory with activation
+steering and knowledge editing against memory hallucination. arXiv:2611.34762.
 
 \bibitem{aloe}
-ALOE. arXiv:2609.29269.
+Li, Z.; Xu, H.; Xu, J. (2026). ALOE: semantically addressed low-rank operators for knowledge
+editing. arXiv:2609.29269.
 
 \bibitem{gaterq}
-GateRQ. arXiv:2610.35985.
+Chen, T.; Li, X.; Xie, L.; Yu, G.; Zhu, J.; Wang, P.; Cheng, J. (2026). Let the gate decide:
+per-lookup precision for quantized conditional memory in LLMs. arXiv:2610.35985.
 
 \bibitem{grafting}
-Memory grafting: scaling language model pre-training via offline conditional memory. arXiv:2605.20948.
+Cheng, R.; Guan, Y.; Wei, Y.; Sun, Q.; Li, Q.; Du, S.; Xiong, F.; Yuan, C.; et al. (2026).
+Memory grafting: scaling language model pre-training via offline conditional memory.
+arXiv:2605.20948.
 
 \bibitem{tokenizeragnostic}
-Tokenizer-agnostic Engram module. arXiv:2607.29065.
+Lim, J. P.; Chieu, H. L. (2026). Tokenizer-agnostic Engram module. arXiv:2607.29065.
 
 \bibitem{loopcd}
-LoopCD: decoding looped transformers better for (almost) free. arXiv:2610.02185.
+Liu, W.; Zheng, H.; Chen, T.; Dilip, R.; Bai, R. H.; Jiao, Y.; Wang, Y.; Zhang, R. (2026).
+Decoding looped transformers better for (almost) free. arXiv:2610.02185.
 
 \bibitem{loop}
-Reinforcement learning for long-horizon interactive LLM agents (LOOP). arXiv:2502.01600.
-
-\bibitem{rl}
-Reinforcement learning for LLM agents: a survey of the POMDP formulation. arXiv:2503.09572.
+Chen, K.; Cusumano-Towner, M.; Huval, B.; Petrenko, A.; Hamburger, J.; Koltun, V.;
+Kr\"ahenb\"uhl, P. (2025). Reinforcement learning for long-horizon interactive LLM agents.
+arXiv:2502.01600.
 
 \bibitem{melt}
+Vendrell, V. C.; Masdemont, A. P.; Grillo, N.; Ros-Giralt, J.; Behboodi, A.; Massoli, F. V. (2026).
 Memory-efficient looped transformer: decoupling compute from memory in looped language models.
 arXiv:2605.07721.
 
 \bibitem{engraft}
-ENGRAFT: gradient writes into an Engram table. Technical report v3 (not peer reviewed);
+ENGRAFT: gradient writes into an Engram table. Technical report v3, not peer reviewed;
 \url{https://github.com/fulvian/engraft-ngram} (Apache-2.0).
 
 \bibitem{atomicng}
@@ -1351,28 +1381,40 @@ AtomicNG: an independent implementation of forward-only n-gram writes;
 \url{https://github.com/Akseleu-J/atomicng} (Apache-2.0).
 
 \bibitem{kernelbench}
-KernelBench: can LLMs write GPU kernels? arXiv:2502.10517; \url{https://github.com/ScalingIntelligence/KernelBench} (MIT), pin \tw{423217d9fda91e0c2d67e4a43bf62f96f6d104f1}.
+Ouyang, A.; Guo, S.; Arora, S.; Zhang, A. L.; Hu, W.; R\'e, C.; Mirhoseini, A. (2025).
+KernelBench: can LLMs write efficient GPU kernels? arXiv:2502.10517;
+\url{https://github.com/ScalingIntelligence/KernelBench} (MIT), pin
+\tw{423217d9fda91e0c2d67e4a43bf62f96f6d104f1}.
 
 \bibitem{inkling}
-Inkling 2 Mini. \url{https://huggingface.co/thinkingmachines/Inkling-2-Mini} (Apache-2.0).
+Thinking Machines (2026). Inkling 2 Mini.
+\url{https://huggingface.co/thinkingmachines/Inkling-2-Mini} (Apache-2.0).
 
 \bibitem{donor}
-DeepSeek-V4.1-Flash. \url{https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash} (MIT).
+DeepSeek AI (2026). DeepSeek-V4.1-Flash.
+\url{https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash} (MIT).
 
 \bibitem{popqa}
-PopQA: a dataset for long-tail entity questions. \url{https://huggingface.co/datasets/akariasai/PopQA}.
-No licence field is declared on the dataset card; the raw table is not redistributed here, only a
-derived one-token-answer fixture built by a committed script.
+Mallen, A.; Asai, A.; Zhong, V.; Das, R.; Khashabi, D.; Hajishirzi, H. (2023). When not to trust
+language models: investigating effectiveness and limitations of parametric and non-parametric
+memories. \url{https://huggingface.co/datasets/akariasai/PopQA}. No licence field is declared on the
+dataset card; the raw table is not redistributed here, only a derived one-token-answer fixture built
+by a committed script.
 
 \bibitem{mmlu}
-MMLU. \url{https://huggingface.co/datasets/cais/mmlu} (MIT).
+Hendrycks, D.; Burns, C.; Basart, S.; Zou, A.; Mazeika, M.; Song, D.; Steinhardt, J. (2021).
+Measuring massive multitask language understanding. \url{https://huggingface.co/datasets/cais/mmlu}
+(MIT).
 
 \bibitem{arc}
-ARC-Challenge. \url{https://huggingface.co/datasets/allenai/ai2_arc} (CC BY-SA 4.0; the derived fixture
-retains that licence and is isolated from the CC BY 4.0 material).
+Clark, P.; Cowhey, I.; Etzioni, O.; Khot, T.; Sabharwal, A.; Schoenick, C.; Tafjord, O. (2018).
+Think you have solved question answering? Try ARC, the AI2 reasoning challenge.
+\url{https://huggingface.co/datasets/allenai/ai2_arc} (CC BY-SA 4.0; the derived fixture retains that
+licence and is isolated from the CC BY 4.0 material).
 
 \bibitem{humaneval}
-HumanEval. \url{https://github.com/openai/human-eval} (MIT).
+Chen, M.; Tworek, J.; Jun, H.; Yuan, Q.; Pinto, H. P. de O.; Kaplan, J.; et al. (2021). Evaluating
+large language models trained on code. \url{https://github.com/openai/human-eval} (MIT).
 
 \bibitem{lean}
 Lean 4 and the Lean kernel-correctness developments used as theorem fixtures;
@@ -1387,6 +1429,16 @@ its derivation and the sha256 of the receipt it came from), \tw{bin/check\_numbe
 corrections log, the security audit and the literature verification record. \tw{python3
 bin/check\_numbers.py} re-derives every registered number from \tw{data/} and asserts that the manuscript
 still renders it; it exits non-zero on a mismatch and holds a deny-list of voided claims.
+
+\textbf{Verification and reproduction are different claims, and this release supports only the first.}
+\tw{bin/check\_numbers.py} shows that every number in the manuscript is the number in the registry, that
+the registry recomputes from \tw{data/}, and that the registry derives from receipts whose digests are
+recorded. That is \emph{internal consistency}, checkable from a fresh clone. It is not reproduction: a
+reader cannot re-derive any receipt from the published tree, because the corpora, the checkpoints, the GPU
+host and the per-item records are not published (see the release note below, and \S\ref{sec:limitations}).
+What a reader can do today is confirm that no number was invented or transcribed wrongly, and see which
+receipt each came from. What a reader cannot do without obtaining the same checkpoints and a comparable
+GPU is re-run an arm.
 
 \textbf{What is not public, and why.} Model weights (both recipient and donor are third-party checkpoints
 used under their own licences; neither is redistributed). The evaluation corpora beyond the derived

@@ -1,6 +1,7 @@
 # Corrections Log — Negative Results NR-001, revision 1
 
-One entry per defect that changed how this programme's numbers were produced. Each
+One entry per defect that changed how this programme's numbers were produced or
+reported. Each
 entry states **what was measured**, **what was wrong**, **the void** (what may never be
 cited), **what replaced it**, and **whether a published number moved**.
 
@@ -303,6 +304,70 @@ evidence for the trained rows: graft_real is 4/25, also worse than base.
 
 ---
 
+## Entry 6 — 2026-12-01 — The kernel table printed the wrong `fast_1` cell, and the gate could not see it
+
+**Where.** `paper/REPORT-NR-001-v1.tex`, Table 10 (`tab:kernelgen`), the D-027 Phase 2
+kernel-generation block: `data/d027-kernelgen.json`.
+
+**What was measured.** Nothing. This entry records **no new measurement and no re-run**.
+The number in the data was right, the prose was right, and the table cell was a
+transcription error: the author typed one arm's `fast_1` into another arm's row.
+
+**What was wrong.** The table's `zeroed` row printed `fast_1` as **0.10**. The registry
+holds `d027p2.zeroed_fast1 = 0.2` (`derivation`: `raw.arms.zeroed.fast_1`, rendered
+`0.20`), and the sentence immediately below the table says so in as many words:
+“`zeroed`'s `fast_1` row above is the one cell that differs (**0.20 against 0.10**); it
+is one task and the pre-registered rule required memory to beat *both* base and zeroed,
+with `fast_1` not lower”. The paragraph was correct; the cell disagreed with it and
+with the data.
+
+**Why the gate did not catch it.** `bin/check_numbers.py` PASS 2 asks whether each
+rendered form appears *somewhere* in the manuscript. It does: `0.20` appears in the
+sentence below the table, and `0.10` is itself the rendering of four other cells
+(`d027p2.base_fast1`) and of the abstract's “no arm reaches it above 0.10”. A wrong cell
+therefore passes whenever the right number appears elsewhere on the page, which is
+exactly what happened. `data/DATASET.md` had already stated this limit of a substring
+test; the statement was accurate and the defect was still shipped.
+
+**The void.** Nothing is voided. No measurement is withdrawn, no arm is re-run, and no
+number in `data/` changed. The measurement stands; the printed table misreported one of
+its cells.
+
+**What replaced it.** The cell now reads **0.20**, which is what `d027p2.zeroed_fast1`
+has always said. Revision 1 as published (`52bd675`, the initial public release) carries
+the wrong cell in both the committed `.tex` and the built PDF; the corrected source in
+this tree prints 0.20 and the PDF built from it prints 0.20. The correction is one cell
+and a rebuild — not a new result.
+
+**Did a published number move?** **No.** The data value (0.2) did not move, the prose
+did not move, and no claim in the report changes: the verdict is unchanged, because the
+pre-registered rule required memory's `fast_1` to be no lower than base *and* zeroed,
+and 0.10 is lower than 0.20 either way. What moved was one printed digit. State it
+plainly: **the published table disagreed with the data it cited.**
+
+**What it changed in the gate.** This is the defect that produced PASS 4. Three changes:
+
+1. `data/tables.json` binds every float table in the manuscript to its metric ids cell
+   by cell (13 floats, 71 data rows, 118 cells). A cell that prints a number and is not
+   bound fails the gate, so a new row or column cannot slip past the registry either.
+2. PASS 4 extracts each `table` float from the `.tex`, splits its `tabular`/`tabularx`
+   body into rows and cells, and asserts each bound cell against its metric's rendered
+   form. A mismatch names the label, the row key, the column and both values.
+3. `--self-test` mutates the **real manuscript** back to the historical defect
+   (`zeroed & 5/10 & 0.20 & 0.658` → `zeroed & 5/10 & 0.10 & 0.658`) and requires PASS 4
+   to fail with `tab:kernelgen row 'zeroed' column 3 (header 'fast_1'): cell reads
+   '0.10'; d027p2.zeroed_fast1 = 0.2 renders '0.20'`. The same test asserts that PASS 2
+   alone stays green on that mutation, so the regression documents both the bug and the
+   reason it was invisible.
+
+**What this class of defect teaches.** “The number appears in the manuscript” is not the
+claim a reader needs checked. A number's *position* is part of its meaning: 0.10 and 0.20
+were both, individually, numbers this manuscript prints legitimately; only the row they
+sat in made one of them false. A gate that checks sets of numbers rather than places
+cannot see that, and no amount of deny-listing withdrawn values would have found it.
+
+---
+
 ## What is not in this log
 
 Two things a reader might expect here and should not:
@@ -322,4 +387,5 @@ Two things a reader might expect here and should not:
 
 The six deny-list entries map to entries 3 and 4 of this log. If a later revision
 withdraws another number, it goes in both places: here with its mechanism, and in
-`bin/check_numbers.py` as a pattern that fails the build.
+`bin/check_numbers.py` as a pattern that fails the build. Entry 6 is the mirror case —
+no number was withdrawn, and what changed is the gate (`data/tables.json` and PASS 4).

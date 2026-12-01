@@ -1,113 +1,301 @@
 # Grafting Is Not Pretraining
 
-**A pre-registered negative result on post-hoc conditional-memory grafts into frozen language models, with positive controls at every step.**
+**Can a pretrained language model inherit the benefits of conditional memory without retraining its
+backbone?**
 
-17 of 12 Research · **Negative Results NR-001** · revision 1 · December 2026
+17 of 12 Research · **Negative Results NR-001** · Revision 1 · December 2026
 
-**Paper:** `paper/REPORT-NR-001-v1.tex` (manuscript and built PDF live in `paper/`)
-**Built PDF:** [paper/REPORT-NR-001-v1.pdf](paper/REPORT-NR-001-v1.pdf) (25 pages)
-
-`Negative Results` is a separate numbering line from Technical Reports 001–002, which follow one
-programme's roadmap. This line carries pre-registered negative and null results — the ones that close a
-road rather than open one.
+[**Read the paper (PDF)**](paper/REPORT-NR-001-v1.pdf) · [Manuscript source](paper/REPORT-NR-001-v1.tex) ·
+[Experimental data](data/) · [Corrections and amendments](docs/CORRECTIONS-LOG.md) ·
+[Citation](#citation)
 
 ---
 
-## The premise
+## Overview
 
-A conditional-memory layer puts a frozen table of hashed n-gram rows beside a
-transformer's weights; a small learned reader retrieves a row per n-gram and adds it to
-the residual stream. The reported gains come from a table **co-trained with its
-backbone** under an iso-parameter, iso-FLOPs budget: MMLU +3.0, BBH +5.0, ARC-Challenge
-+3.7, HumanEval +3.0, multi-query NIAH +12.8 — while a per-fact recall benchmark moves
-+0.2.
+Conditional memory offers an attractive architectural proposition: move some of the work a language
+model performs on local, repeated text patterns into an efficiently addressable external table, and
+retrieve it instead of recomputing it.
 
-That invites a cheaper move: keep the frozen model, bolt on a table, train only the
-reader. Keep the weights, keep the table, skip the training budget.
+The published gains, however, come from a table **co-trained with its backbone** under an iso-parameter,
+iso-FLOPs budget — MMLU +3.0, BBH +5.0, ARC-Challenge +3.7, HumanEval +3.0, multi-query NIAH +12.8,
+while a per-fact recall benchmark moves +0.2. The reasoning gain exceeding the retrieval gain is the
+paper's own headline.
 
-This report runs that move end to end on a real 26.4 B model and separates the two
-claims the field conflates. **The mechanism is real. The capability benefit is not.**
+That invites a cheaper move: keep the frozen model, attach a table, and train only the small reader that
+reads it.
+
+**What happens if you take a pretrained memory table from one model and attach it to another?**
+
+This report answers that question with seven pre-registered experiments on a real 26.4-billion-parameter
+model. The results are mixed, and the distinction matters:
+
+- **Constructed memory works.** A table explicitly built for the recipient reached **99.75%** mean
+  held-out recall across five seeds, on 240 held-out synthetic facts under canonical prompts.
+- **New information can be written without touching the backbone.** Gradient writes into the table
+  reached **25.5%** and **26.8%** held-out recall across two real-fact domains, with recall surviving
+  **28.7%** and **28.5%** of phrasings the write never saw.
+- **Pretrained memory did not transfer factual recall.** Permuting the donor table's content gave
+  essentially the same result as the real content; two parameter-matched adapters with no table at all
+  did better.
+- **No broad capability gain was observed.** Across **2,270** paired benchmark items in four blocks, the
+  tested graft produced no statistically significant improvement over the frozen base model.
+
+These findings support a distinction between conditional memory as a **narrow, writable recall
+mechanism** and conditional memory as a **jointly trained architectural component**.
+
+The contribution is not that a transplant failed. It is an experimental characterisation of what the
+tested graft can do, where its benefit ends, and which controls are needed to tell memory content apart
+from additional model capacity.
+
+All experiments ran on a single consumer-class APU. This is independent research released for technical
+scrutiny and discussion. It has not been peer reviewed.
+
+---
+
+## Why this matters
+
+Two practical claims, both cheap to test and both frequently untested:
+
+1. **If you augment a model with external memory, you need a content-destroyed control at the same
+   addresses.** Without it, a memory graft that contributes nothing measurable can look like a success.
+2. **If you report a memory graft, you need a parameter-matched adapter that never sees a table.** The
+   reader you added is itself a trained module, and its capacity gain can exceed the table's content
+   gain by an order of magnitude — here, +0.305 nats of interface capacity against +0.0257 nats of
+   content.
+
+The gap between those two numbers is the whole report in miniature.
+
+---
+
+## Experimental architecture
+
+| component | configuration |
+|---|---|
+| Recipient | Thinking Machines Inkling 2 Mini |
+| Recipient size | 26.4 B parameters, 48 layer visits |
+| Donor | DeepSeek V4.1 Flash (Engram-style conditional memory) |
+| Donor table | 384 M-row layer-1 table, fetched by HTTP range |
+| Maximum tested donor configuration | 8 of 24 columns from one layer |
+| Backbone | Frozen bf16; only the reader trains (5,909,765 parameters at the synthesis rung, 23,604,485 at the donor rung) |
+| Injection site | Pre-head, readout weight 1.0, 8-position carry horizon |
+| Hardware | One AMD Strix Halo APU (gfx1151) in a rootless container |
+| Experiments | Seven |
+| Registered measurements | 299 |
+
+```
+        frozen Inkling 2 Mini                     external memory
+        ────────────────────                     ───────────────
+  tokens ──► hashed n-gram ──► row indices ──► table rows
+                  │                                 │
+                  │                                 ▼
+                  └──────────────► reader (trained) ──► Δh at site 10
+                                                          │
+                                                          ▼
+                                                 logits at position t
+```
+
+The experiments vary **what is in the table** (real donor rows, permuted rows, zeroed rows, rows
+constructed for the recipient, rows written by gradient) and **what reads it** (trained reader, frozen
+reader off, parameter-matched adapters with no table), so that knowledge transfer can be separated from
+the effect of adding trained parameters.
+
+The two structural properties shown above decide much of the outcome: the deposit is a **per-position
+logit bias** (nothing after site 10 mixes positions) with a reach of about **8 tokens** past the last
+committed address. Both bounds follow from the design, and both are measured rather than assumed.
+
+---
 
 ## Key findings
 
-| experiment | instrument | question | outcome |
-|---|---|---|---|
-| a table **built for** the recipient | held-out recall | can a frozen table expand a frozen model's knowledge? | **yes, 99.75 %** on 240 held-out facts, every sabotage control 0.0 % |
-| a real 384 M-row **donor** table, cross-tokenizer | held-out NLL content-sensitivity | does foreign content transfer? | **yes, +0.0257 nats**, content-specific (both attribution conditions hold) |
-| the same donor table, 8 heads | PopQA factual recall | does foreign *knowledge* transfer? | **no**: real − permuted **+0.0020** (one item in 337); two table-free adapters **beat** it (0.1741, 0.2018 vs 0.1543) |
-| facts **written from text** by gradient, 2 domains | recall with a frame × coverage partition | can facts be written and survive unwritten phrasings? | **yes, 25.5 % / 26.8 %**, novel frames 28.7 % / 28.5 %, controls ~0, retention 1.0 |
-| the written table, 50 HIP kernels | execution + speed | does memory condition long-form generation? | **no**: 3/10 vs base 5/10 and zeroed 5/10; the graft is live at 0.28 % of positions and flips 0 of 20 probed tokens |
-| the verified graft, 4 benchmark blocks | 2,270 paired items | does the graft buy capability? | **no**: composite **−0.0013** (p = 0.63); the only significant effect is that *random* rows **hurt** (Lean 0/25 vs base 7/25, p = 0.0156) |
+### A table built for the recipient works — 99.75%
 
-**The claim.** Grafting conditional memory onto a frozen language model does not
-reproduce the pretraining benefit. What a post-hoc graft delivers is a
-**retention-preserving short-answer recall overlay** — narrow, content-dependent,
-frame-general at a written address set, inert outside it, and not a capability enhancer.
-The capability benefit requires co-adaptation of backbone and table, which is exactly
-what the published setting has and a graft cannot.
+240 held-out facts whose subjects appear in no training text, five seeds, table frozen during training.
+Every content-sabotage arm scored **0.0000**; parameter-matched table-free adapters sat at chance
+(1.33% LoRA, 1.08% FFN). Out-of-domain logits were bit-identical to base, with 0 of 512 out-of-domain
+positions injecting at all.
 
-## What this is not
+*Caveat carried with the number:* this is a **single-canonical-prompt** measurement, with the answer
+inside the carry horizon. It was never run on a paraphrase of itself, and it should not be read as a
+paraphrase result.
 
-- **Not a claim that memory does not work.** It is a claim that the *graft* does not
-  inherit the *pretraining* benefit, measured at one rung.
-- **Not a universal negative.** One model, one graft site, one reader architecture, 8 of
-  the donor's 24 columns of one layer. The rung above was not run.
-- **Not a capability result for the positives.** 99.75 % is a single-canonical-prompt
-  number, never measured on a paraphrase of itself. The write results are ~1 fact in 4.
-- **Not a composition result.** Two-hop over written facts is unmeasured.
-- **Not a production claim.** bf16 weights on one host; the quantised serving artifact
-  was not used.
-- **Not peer reviewed, not university sponsored.** Independent research.
+### Facts can be written from text — 25.5% and 26.8%
 
-## Repository layout
+Two real-fact corpora, written by gradient descent on the subject rows only, with the reader frozen:
 
-| path | what it is |
+| corpus | held-out recall | novel-frame recall | content controls | retention |
+|---|---|---|---|---|
+| 41 first-party host/artifact facts | 25.5% | 28.7% | 0.0000 | 1.0 |
+| 32 gfx1151/ROCm kernel facts | 26.8% | 28.5% | 0.0065 | 1.0 |
+
+Novel-frame recall means the fact was recalled in phrasings the write corpus did not contain. It works
+because the address is the last subject token, so the same 8 rows are read whatever the frame — coverage
+by construction, not learned semantic invariance. Beyond the 8-token horizon, recall is **0.0000**: the
+transport boundary, not a knowledge boundary.
+
+Recall is modest, and 19 of 41 facts in the first corpus never landed at all. Both are stated in the
+paper.
+
+### Donor memory did not transfer facts
+
+On 337 base-ignorant PopQA items, the real donor table and a content-destroyed permutation of it are
+statistically indistinguishable: **+0.0020**, one item in 337.
+
+---
+
+## Why the controls matter
+
+This is the experiment worth reading even if you never touch conditional memory.
+
+**Does the pretrained memory actually contribute knowledge?**
+337 screened PopQA items, mean recall across three seeds:
+
+| arm | mean recall |
 |---|---|
-| `paper/` | manuscript source and built PDF (written by the controller) |
-| `data/` | eleven JSON blocks, one per experiment, carrying every headline number with its receipt path, sha256, derivation and rendered form. `data/DATASET.md` names each derivation, redaction and exclusion |
-| `bin/check_numbers.py` | the gate: recomputes every number from `data/`, asserts the manuscript prints it, and fails on a withdrawn claim or an empty registry. Standard library only |
-| `docs/CORRECTIONS-LOG.md` | five entries: a crashed gate, a silently-zero ridge, the voided matrix, a pre-registration amendment with a retracted hypothesis, and two benchmark protocol amendments |
-| `docs/LITERATURE-VERIFICATION.md` | 15 arXiv identifiers and 3 repositories verified by API, with the titles actually returned |
-| `docs/SECURITY-AUDIT.md` | the pre-publication scan, its results, and what it cannot see |
-| `NOTICE.md` | what this report claims, what it does not, the bounded claim, the void |
-| `CITATION.cff` | machine-readable metadata |
+| LoRA, no memory (parameter-matched) | 20.2% |
+| FFN, no memory (parameter-matched) | 17.4% |
+| **pretrained donor memory** | **15.4%** |
+| permuted donor memory (content destroyed) | 15.2% |
+| zeroed memory (empty rows) | 1.5% |
+| frozen base model (screened) | 0.0% |
 
-## How to verify
+Real donor content contributed **+0.0020** (one item in 337) over permuted content. Both
+parameter-matched, table-free adapters scored **higher**.
 
-```sh
-python3 bin/check_numbers.py --self-test   # normaliser, derivation evaluator, deny list
-python3 bin/check_numbers.py               # 299 numbers against paper/REPORT-NR-001-v1.tex
+Now consider the three experiments you could have run instead:
+
+- **Against the frozen base alone** (0.0%), the graft looks like a dramatic success: 15.4% recall from
+  a table swap.
+- **Against the zeroed table** (1.5%), it still looks impressive: +13.8 points, which would be read as
+  content.
+- **Against the permuted table** (15.2%) — the control that preserves addresses, occupancy, carry and
+  row magnitudes while destroying only the content — **the effect is one item.**
+
+The lesson generalises beyond Engram. A memory graft, a knowledge-editing intervention or an
+architectural modification all add trained parameters, and the parameters alone can produce the apparent
+gain. The permuted-content control and the parameter-matched adapters are what separate the two, and
+both are cheaper to run than the graft.
+
+---
+
+## What actually failed
+
+**Donor knowledge did not transfer at this rung.** 8 of the donor's 24 columns from one layer, at one
+injection site, with one elicitation template. The negative is stated at that interface and rung, not as
+a universal claim. The 24-column rung needs address-set materialisation that does not fit resident at
+denominator scale and was not run.
+
+**The graft could not condition long-form generation.** A two-stage kernel-writing pilot delivered its
+facts at the consult stage (0.400 exact on ten hardware questions) and then failed to improve generated
+kernels: 3/10 solved against base 5/10 and a zeroed-rows control 5/10. Inspection of the mechanism says
+why: the injection was live at 20 of 7,123 generated positions (0.28%), and changed 0 of 20 probed
+tokens despite a 24.0-nat deposit.
+
+**Adding a table did not lift broad benchmarks.** MMLU-1,000, ARC-Challenge-1,172, HumanEval-73 and
+Lean-25, three arms, 2,270 paired items. Composite delta **-0.0013** (p = 0.63). The graft fired at the
+scored position on all 1,000/1,000 MMLU and 1,172/1,172 ARC items and moved candidate logits by up to 5.76 — so this is a
+mechanism result, not a wiring failure. The only significant finding in the suite is that *random* donor
+content **hurt** Lean (0/25 against base 7/25, p = 0.0156).
+
+---
+
+## Scope and limitations
+
+The report states sixteen limitations. The ones that most constrain what can be concluded:
+
+- **This is one model, one donor, one architecture, one quantisation.** bf16 weights on one gfx1151 APU;
+  the production quantised stack was not used.
+- **The 99.75% is single-prompt**, never measured under paraphrase.
+- **Real-fact recall is modest and its domain is private.** These are first-party statements about our
+  own hosts and artifacts, not public world knowledge — deliberately, because the base model already
+  answers public facts. 41 and 32 facts is not a scale claim.
+- **The positive is frame-generalised, not surface-invariant and not compositional.** Composition over
+  written facts is unmeasured.
+- **Internal, not public, pre-registration.** Decision rules were recorded before the measurements, but
+  the decision log is private. A reader can check that a rule is stated and applied, not that it preceded
+  the result.
+- **Verification is not reproduction.** The gate proves every printed number is the registered number and
+  derives from a hashed receipt. It does not let you re-run an arm: the corpora, checkpoints and
+  per-item records are not published.
+
+---
+
+## Research integrity
+
+Everything that went wrong is published rather than smoothed over. `docs/CORRECTIONS-LOG.md` records six
+entries, including:
+
+- **A voided matrix.** The first 8-head knowledge matrix trained three "different" arms into bit-identical
+  numbers because an audit reset the row store to the real view. All 15 runs were retrained; the voided
+  attempt is kept as evidence and deny-listed in the gate.
+- **A transcription defect in the published table.** Revision 1 printed the zeroed arm's `fast_1` as 0.10
+  where the data say 0.20. The prose and the JSON were correct; the table cell was not. Fixed, and the
+  gate now binds table cells individually so this class of error fails the build.
+- **Two protocol amendments** made before the affected numbers existed (ARC ran 0-shot rather than the
+  pre-registered 25-shot subset; HumanEval ran a prefix of the fixture rather than all of it).
+
+---
+
+## Verify the published measurements
+
+```bash
+git clone https://github.com/17-of-12/report-nr-001 && cd report-nr-001
+python3 bin/check_numbers.py          # the gate
+python3 bin/check_numbers.py --self-test
 ```
 
-A fresh clone needs nothing but Python 3: no network, no dependencies, no model weights.
-The gate prints a per-number PASS/FAIL table, recomputes each value from the file's own
-`raw` block, and exits non-zero on any mismatch.
+The gate runs seven passes and exits non-zero on any failure:
 
-The deny-list is not decoration. It holds six patterns for withdrawn and superseded
-claims — the voided first per-fact matrix (all three content arms at 52/337, a
-sabotage-audit view bug) and the retracted mechanism phrase "h₁ is a converged
-reference" (measured cos(h₁, h_R) = 0.101). A corrections section may describe either;
-a results paragraph may not cite either. `--self-test` proves both directions.
-
-## What is not published
-
-Fixtures, corpora, weights, adapters, trained readers, the written row sets, and every
-generated kernel or completion. `data/` carries measured numbers and their provenance,
-not the artefacts that produced them. The receipts themselves live in the programme
-repository and are named by path and sha256 so a reader who has it can diff the bytes;
-`data/DATASET.md` states exactly what is absent and why.
-
-## Continuing research
-
-| work | status |
+| pass | what it establishes |
 |---|---|
-| the synthetic positive control (built-for-recipient table) | complete, reported here |
-| the donor transplant ladder (1 → 3 → 8 heads, attribution) | complete, reported here |
-| real-fact gradient write, two domains | complete, reported here |
-| kernel generation, broad benchmarks | complete, reported here |
-| the rung above: 24 columns residue-resident, or a co-trained backbone | not run; the open question |
-| composition over written facts | unmeasured |
-| paraphrase generalisation of the 99.75 % positive | unmeasured, cheap on the existing artifact |
+| 1 recompute | every number equals its derivation over the receipt's `raw` block |
+| 2 render | every rendering appears in the manuscript |
+| 2b registry | the registry is exactly the set of defined ids — no missing, no extra |
+| 2c README | every number this page quotes is a registered one |
+| 3 deny-list | no withdrawn or superseded claim appears, except in a corrections context |
+| 4 table cells | every numeric table cell is bound to its metric, cell by cell |
+| 5 bibliography | every citation has verified metadata; no orphan entries |
+
+**What this establishes:** every number printed is the number in the registry, the registry recomputes
+from `data/`, and each derives from a receipt whose digest is recorded. **What it does not establish:**
+reproducibility. You cannot re-derive a receipt from this repository, because the corpora, the
+checkpoints and the per-item records are not redistributed. The honest claim is that nothing was invented
+or mis-transcribed, and that each number names its receipt.
+
+CI runs both commands on every push (`.github/workflows/verify.yml`).
+
+---
+
+## Repository guide
+
+| path | what is there |
+|---|---|
+| [`paper/REPORT-NR-001-v1.tex`](paper/REPORT-NR-001-v1.tex) | the manuscript (house LaTeX format) |
+| [`paper/REPORT-NR-001-v1.pdf`](paper/REPORT-NR-001-v1.pdf) | the built report |
+| [`data/`](data/) | every headline number with its derivation and receipt sha256; [`DATASET.md`](data/DATASET.md) explains what each block is and what is deliberately absent |
+| [`bin/check_numbers.py`](bin/check_numbers.py) | the seven-pass gate |
+| [`docs/CORRECTIONS-LOG.md`](docs/CORRECTIONS-LOG.md) | every correction, void and amendment |
+| [`docs/SECURITY-AUDIT.md`](docs/SECURITY-AUDIT.md) | pre-publication scans and what they cannot see |
+| [`docs/LITERATURE-VERIFICATION.md`](docs/LITERATURE-VERIFICATION.md) | every cited work checked against arXiv metadata |
+| [`NOTICE.md`](NOTICE.md) | what this report claims and does not claim |
+
+---
+
+## Open research questions
+
+- **The co-trained arm.** Does a small amount of backbone adaptation (reader plus LoRA) recover any of
+  the published deltas? Not run; it is the pretraining question, and the parameter-matched controls
+  suggest the interface would dominate.
+- **The rung above.** 24 columns of one layer, or one column across every layer, needs address-set
+  materialisation that does not fit resident.
+- **Composition.** Every method in the surveyed literature acquires single-hop facts and fails two-hop.
+  Whether a coverage write can be extended to bind a chain is open.
+- **Load curve.** The published coverage curve falls steeply with fact count over the range the paper
+  measured. Where ours turns is unmeasured; both corpora here are small by design.
+- **Long-form reach.** A readout that carries a deposit beyond 8 positions would change what this
+  mechanism can be used for. We did not build one.
+
+---
 
 ## Citation
 
@@ -125,9 +313,16 @@ repository and are named by path and sha256 so a reader who has it can diff the 
 }
 ```
 
-Machine-readable metadata is in `CITATION.cff`.
+Machine-readable metadata is in [`CITATION.cff`](CITATION.cff).
 
 ## License
 
-Code (`bin/`) is MIT — see `LICENSE.md`.
-The paper, documentation and the released data are CC BY 4.0 — see `LICENSE-CC-BY-4.0`.
+Code (`bin/`) is MIT — see [`LICENSE.md`](LICENSE.md). The paper, documentation and the released data
+are CC BY 4.0 — see [`LICENSE-CC-BY-4.0`](LICENSE-CC-BY-4.0).
+
+## About the numbering line
+
+`Negative Results` is a separate numbering line from Technical Reports 001–002, which follow one
+programme's roadmap. This line carries pre-registered negative and null results — the ones that close a
+road rather than open one — so that a reader looking for an investigation of what did not work is not
+sent through a programme's back catalogue, and vice versa.

@@ -7,7 +7,11 @@ copy of a raw model output, a weight, a transcript or a corpus; this directory c
 
     $ python3 bin/check_numbers.py --manuscript paper/REPORT-NR-001-v1.tex
 
-Each `*.json` file is one experiment block. Every number in it has four fields:
+Each `*.json` file in this directory is one of two things: an **experiment block** (the
+`raw` + `numbers` shape described below) or one of the **three gate registries**
+(`registry.json`, `tables.json`, `bibliography.json`), which bind the blocks to the
+manuscript and to the literature and carry no `numbers` of their own. Every number in
+a block has four fields:
 
 | field | what it is |
 |---|---|
@@ -43,8 +47,27 @@ receipts have not moved since the draft was written.
 | `donor.json` | 26 | The donor acquisition battery: row counts, addressing occupancy against the uniform null, row non-degeneracy, τ per n-gram order, dequantisation checks, sabotage-audit shape, and the cross-tokenizer addressing results. | `donor/m3b1_battery.json`, `alignment_probe.json` |
 | `programme.json` | 16 | The recipient's architecture constants, the donor's size, the pre-registration record count, and the graft's fixed parameters. | `m4/receipts/gate0_manifest.json`, `m5b2b/run.log`, `m5a/receipts/leak_scan.json`, `docs/DECISIONS.md`, `research/DONOR-MECHANISM.md`, `AGENTS.md` |
 
-**Total: 299 registered numbers.** `bin/check_numbers.py` refuses to pass if fewer than
-50 are registered, so a truncated or missing `data/` file cannot pass as a green gate.
+**Total: 299 registered numbers.** `bin/check_numbers.py` PASS 2b compares the ids the
+blocks define against `registry.json`, the exact manifest of those 299 ids: a missing
+id, a renamed id or a silently added id each fail the build, so a truncated or missing
+`data/` file cannot pass as a green gate.
+
+## The three gate registries
+
+These three files are not experiment blocks. They are the registries that bind the
+blocks to the manuscript and to the literature, and each one is checked by its own pass.
+
+| file | checked by | what it is | how it was made |
+|---|---|---|---|
+| `registry.json` | PASS 2b | The exact manifest: `count` plus the sorted list of all 299 metric ids. | Generated, never hand-typed: `python3 bin/gen_registry.py` writes it from `data/*.json`; `python3 bin/gen_registry.py --check` fails if it is stale. |
+| `tables.json` | PASS 4 | Cell-by-cell binding of every float table in `paper/REPORT-NR-001-v1.tex` to the metric ids, the receipt fields in `raw`, or a documented exemption. 13 floats, 71 data rows, 118 cells. The schema is documented in the file's `_schema_doc`. | Read out of the manuscript: every label, row key, column index and cell kind comes from the `.tex` as built (`data/tables.json` was filled from the same extraction code the gate runs, not from memory), and each binding names the metric id whose rendering the cell must print. A cell that prints a number and has no entry fails the gate, so the registry is exhaustive rather than selective. |
+| `bibliography.json` | PASS 5 | For every `\bibitem` in the manuscript: the verified arXiv id or repository URL, the title, the first three author surnames and the year, plus a provenance note. The fifteen arXiv entries are the ones the API returned on 2026-12-01 and are recorded verbatim in `docs/LITERATURE-VERIFICATION.md`; the nine repository/dataset works are resolved from the URLs the bibitem itself prints, and a field the bibitem does not state is left empty rather than guessed. | `--online` re-fetches each arXiv id and compares title and surnames; it is off by default so a fresh clone works offline. |
+
+The reason `tables.json` exists is entry 6 of `docs/CORRECTIONS-LOG.md`: PASS 2 proves a
+number appears *somewhere* in the manuscript, which is how a kernel table printed the
+zeroed arm's `fast_1` as 0.10 while the data said 0.20 and the prose said 0.20. PASS 4
+proves the number appears in the right cell, and `--self-test` reproduces that exact
+defect against the current manuscript and requires the gate to fail it.
 
 ## Three numbers that needed a second source, recorded rather than smoothed
 
@@ -111,6 +134,8 @@ cannot see.
   not part of a headline claim — a count of pre-registration records in a sentence, an
   incidental ratio — is not registered, because registering it would pin prose that a
   copy-edit may legitimately change. The gate's job is the claims, not every digit.
+  This exemption covers prose only: a number in a **table cell** is bound in
+  `tables.json` (or carries a documented exemption) or the gate fails.
   Two specific numbers fall in this class and are stated **only** in the programme's
   research notes, not in this dataset: the 136-of-432 phrasings rejected by the D-027
   standalone-space-token convention, and the 6 facts with 5–13-token answers removed
@@ -130,21 +155,43 @@ cannot see.
 3. No withdrawn or superseded claim appears, subject to the correction-context rule:
    the six deny-list entries may appear only in a paragraph that also names the defect
    (`void`, `invalid`, `withdrawn`, `retract*`, `bug`, `defect`, `must not be cited`).
-   At least 50 numbers must be registered, so an empty or truncated registry fails.
-4. `bin/check_numbers.py --self-test` exercises the normaliser, the derivation
-   evaluator and the deny list on five synthetic snippets — including one that *asserts*
-   a voided number in a plain results sentence, which must fail, and the same number in
-   a paragraph that names the void, which must pass.
+4. `registry.json` and the ids defined in `data/*.json` are the same set, in both
+   directions (PASS 2b).
+5. Every float table in the manuscript is registered in `tables.json` at the same
+   multiplicity, every one of its data rows is bound, every bound cell prints the
+   number its metric renders, and no unregistered cell prints a number (PASS 4).
+6. Every `\bibitem` has a `bibliography.json` entry whose title, first three author
+   surnames, year and identifier appear in the entry text, and every entry is cited —
+   an orphan registry entry fails (PASS 5).
+7. Every numeric token in `README.md` is a rendering (or an integer value) of a
+   registered number, or an entry in the `README_EXEMPT` allow-list in
+   `bin/check_numbers.py`. An exemption that names a metric is verified against the
+   registry, so a re-spelled number cannot drift; an unused exemption is printed as a
+   note (PASS 2c).
+8. `bin/check_numbers.py --self-test` exercises the normaliser, the derivation
+   evaluator, the numeric tokeniser, the table extractor, the deny list and the
+   README and bibliography passes — including a mutation of the real manuscript that
+   restores the historical `fast_1` cell (0.20 → 0.10), which PASS 4 must fail and
+   which PASS 2 alone still passes.
 
 ### What the gate cannot catch, stated rather than implied
 
-A `render` form is a **substring** test. The gate proves that the manuscript prints the
-registered number somewhere; it cannot prove that *every* occurrence of that number is
-right. A value that appears twelve times — 0.2551 in D-026's recall table, its margin
-row, its fact-clustered paragraph and its conclusion — passes as long as one occurrence
-is intact, so a single corrupted occurrence inside a table survives the gate. This was
-tested: renaming one of the twelve leaves the gate green, while removing the only
-occurrence of `+0.9842` fails it. The mitigation is review, not mechanism: the deny list
-covers the numbers that were *withdrawn*, and `data/` keeps the receipt digest so a
-disputed occurrence can be settled by hand. A gate that claimed more than this would be
-lying about what it does.
+Two different weaknesses remain, and they are not the same size.
+
+**Inside a table, the substring weakness is closed.** PASS 4 reads each cell and
+compares it with the metric it is bound to, so the twelve occurrences of 0.2551 in D-026
+are now checked where they sit: the recall cell, the per-seed cell, the margin cell and
+the CI cell are each bound, and a corrupted one fails with the label, row key, column
+and both values named. The same is true of every other numeric cell in all 13 floats: 118 cells are bound, 10 of
+them by a documented per-cell exemption (rule text, a verdict word, a fraction a
+registered rendering cannot express) and 3 whole rule rows are exempted for the same
+reason. The run summary counts both.
+
+**In running prose, every occurrence is still a substring test.** PASS 2 proves that the
+manuscript prints the registered number somewhere; a value repeated in paragraphs — a
+number quoted in the abstract, again in a section, again in the conclusion — passes as
+long as one occurrence is intact. This was tested before PASS 4 existed: renaming one
+of twelve occurrences left the gate green, while removing the only occurrence of
+`+0.9842` failed it. Prose is not cell-bounded, so the mitigation there is still review
+plus the deny list plus the receipt digest in `data/`. A gate that claimed more than
+this would be lying about what it does.

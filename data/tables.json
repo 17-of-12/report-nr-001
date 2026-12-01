@@ -1,0 +1,1183 @@
+{
+  "schema": "nr001.tables/1",
+  "_schema_doc": [
+    "Binds every float table in paper/REPORT-NR-001-v1.tex to the numbers in data/*.json, cell by cell.",
+    "bin/check_numbers.py PASS 4 reads the .tex, extracts each `table` float, splits its tabular body into rows and cells (handling &, \\\\, \\multicolumn, \\textbf{}, \\tw{}, {,}, $...$ and \\%), and asserts each bound cell against the registry. PASS 2 only proves a number appears somewhere in the manuscript; PASS 4 proves it appears in the right cell. The kernel table's 0.10/0.20 defect (docs/CORRECTIONS-LOG.md entry 6) is exactly the class PASS 4 closes.",
+    "label: the \\label{tab:...} inside the float. occurrence: 1-based index among floats sharing that label (the manuscript defines tab:ladder twice - the frozen gate ladder, then the reconstruction ladder - so those two entries differ only by occurrence; a duplicated label is reported as a NOTE and should be renamed in a future revision).",
+    "rows: one entry per data row, i.e. every row after the column-header row. key = the row's first cell, normalised by the gate (LaTeX wrappers stripped, \\_ -> _, whitespace collapsed). The gate fails if the table has a row with no entry, or an entry with no row.",
+    "cells: one entry per cell that carries a number. col is the 1-based column index in the row; column 1 is the row key, so bound cells are usually 2..n. A row whose first cell is a \\multicolumn spanning the whole row carries its numbers in column 1.",
+    "cell kinds:",
+    "  {\"metric\": id} - the cell text must equal one of that metric's rendered forms exactly (with optional \"repeat\": n for a value printed n times). Used where the cell prints nothing but the number.",
+    "  {\"tokens\": [...]} - the cell must print the listed numbers in order and must print no number that is not listed. An entry is a metric id, or {\"metric\": id, \"fmt\": \"%.1f\", \"scale\": 100} when the cell prints the value in a different spelling from the declared render (a fraction as a percentage, a fraction as 0.9975 rather than 99.75%).",
+    "  {\"raw\": [...]} - for a number that has no registered metric id but is in a data file's raw block: \"<file-stem>:<derivation expression>\" with an optional \"fmt\"; used for the per-seed and per-arm values the block holds but does not register (e.g. the fast_1 column for the memory, permuted and memory_hidden arms).",
+    "  {\"exempt\": \"why\"} - the cell carries a number that is not a measurement (a frozen decision threshold, a verdict word) or repeats a group size whose registered rendering is a fraction. Every exemption is printed in the run summary and counted.",
+    "  {\"exempt_row\": \"why\"} - the whole row is rule text; the row must still exist.",
+    "  \"ignore\": [tokens] - tokens the cell may print that the binding deliberately does not cover, with the reason in \"why\". Each ignored token must actually occur, so the list cannot rot.",
+    "why: a short note printed in the PASS 4 table, for a binding whose meaning is not obvious.",
+    "The gate also fails on any cell in a registered table that prints a number but has no entry here, so a new row, column or table cannot slip past the registry.",
+    "The column-header row (row 0 of the float) is not registered: it names columns, not measurements. Every other row must be registered."
+  ],
+  "tables": [
+    {
+      "label": "tab:addressing",
+      "rows": [
+        {
+          "key": "donor compressed id space reproduces",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                "donor.compressed_vocab"
+              ],
+              "why": "99,092 / 99,092: the denominator is the same registered count"
+            }
+          ]
+        },
+        {
+          "key": "issued donor rows equal the donor's native row, all 24 columns",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                "donor.issued_exactness"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "cost of exactness: mean commit lag",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                "donor.commit_lag",
+                "donor.commit_lag_p95"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "cost of skipping the wait: provisional addresses wrong",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "donor.provisional_wrong"
+            }
+          ]
+        },
+        {
+          "key": "scope limit: delimiter-free scripts (CJK) stall the commit rule",
+          "cells": []
+        }
+      ]
+    },
+    {
+      "label": "tab:ladder",
+      "note": "the frozen gate ladder: mostly rule text, two measured counts",
+      "rows": [
+        {
+          "key": "M3b-1",
+          "cells": []
+        },
+        {
+          "key": "M5b-0",
+          "exempt_row": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: head count 1, n-gram order 2, and the '> 0' / 'excludes 0' thresholds",
+          "cells": []
+        },
+        {
+          "key": "M5b-1",
+          "exempt_row": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: head count 3",
+          "cells": []
+        },
+        {
+          "key": "M5b-2a",
+          "exempt_row": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: layer indices L1/L14 and the '> 0' thresholds",
+          "cells": []
+        },
+        {
+          "key": "M5b-2b",
+          "cells": [
+            {
+              "col": 2,
+              "exempt": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: head count 8"
+            },
+            {
+              "col": 3,
+              "exempt": "the pre-registered +0.20 floor is registered as m5b2b.gate4_margin, but this cell also states 'the CI excludes 0', so the cell is rule text and is exempt rather than token-bound"
+            }
+          ]
+        },
+        {
+          "key": "D-026",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                "d026.facts_written"
+              ]
+            },
+            {
+              "col": 3,
+              "exempt": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: 'coverage effect > 0' and 'both controls <= 0.10'"
+            }
+          ]
+        },
+        {
+          "key": "D-027 P1a",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                "d027k.screen_passed"
+              ]
+            },
+            {
+              "col": 3,
+              "exempt": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: 'novel-frame recall > 0'"
+            }
+          ]
+        },
+        {
+          "key": "D-027 P2",
+          "cells": []
+        },
+        {
+          "key": "D-028",
+          "cells": [
+            {
+              "col": 3,
+              "exempt": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: the significance level p < 0.05"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:m5a",
+      "rows": [
+        {
+          "key": "real (frozen table + trained reader)",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                {
+                  "metric": "m5a.real_mean",
+                  "fmt": "%.4f"
+                },
+                "m5a.real_per_seed"
+              ],
+              "why": "the table prints the mean as a fraction (0.9975) where the prose prints 99.75%"
+            }
+          ]
+        },
+        {
+          "key": "param-matched LoRA (5.85 M, no table)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5a.lora_mean"
+            }
+          ]
+        },
+        {
+          "key": "param-matched FFN (5.91 M, no table)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5a.ffn_mean"
+            }
+          ]
+        },
+        {
+          "key": "shuffled addresses / permuted keys / random table / zeroed values / reader off",
+          "cells": [
+            {
+              "col": 2,
+              "raw": [
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.random_table",
+                  "fmt": "%.4f"
+                },
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.zeroed_values",
+                  "fmt": "%.4f"
+                },
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.permuted_keys",
+                  "fmt": "%.4f"
+                },
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.shuffled_addresses",
+                  "fmt": "%.4f"
+                },
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.no_memory_reader_off",
+                  "fmt": "%.4f"
+                }
+              ],
+              "all_equal": true,
+              "why": "'(all)' means every sabotage arm's mean is the same 0.0000; the block registers no id for those five means"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:recon",
+      "occurrence": 1,
+      "note": "the reconstruction ladder: NLL per arm and the CONTENT estimate",
+      "rows": [
+        {
+          "key": "M5b-0",
+          "cells": [
+            {
+              "col": 2,
+              "exempt": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: head count 1, n-gram order 2, head 0"
+            },
+            {
+              "col": 3,
+              "tokens": [
+                "m5b0.nll_real_seed42",
+                "m5b0.nll_permuted_seed42",
+                "m5b0.nll_zeroed_seed42",
+                "m5b0.nll_base"
+              ]
+            },
+            {
+              "col": 4,
+              "tokens": [
+                "m5b0.content",
+                "m5b0.content_ci"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "M5b-1",
+          "cells": [
+            {
+              "col": 2,
+              "exempt": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: head count 3, n-gram orders 2/3/4"
+            },
+            {
+              "col": 3,
+              "tokens": [
+                "m5b1.nll_real_seed42",
+                "m5b1.nll_permuted_seed42",
+                "m5b1.nll_zeroed_seed42",
+                "m5b0.nll_base"
+              ],
+              "why": "4.82431 is the base model's NLL, registered once as m5b0.nll_base and printed in both rungs"
+            },
+            {
+              "col": 4,
+              "tokens": [
+                "m5b1.content",
+                "m5b1.content_ci"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "M5b-2a",
+          "cells": [
+            {
+              "col": 2,
+              "exempt": "frozen decision-rule text (rung identifier, head count, n-gram order or threshold), not a measured value: head count 3 and the layer indices"
+            },
+            {
+              "col": 3,
+              "tokens": [
+                "m5b2a.nll_layer14_seed42",
+                "m5b1.nll_permuted_seed42",
+                "m5b0.nll_base"
+              ],
+              "why": "the permuted and base NLLs are carried from the M5b-1 row, as the table's own '(perm 4.50980)' says"
+            },
+            {
+              "col": 4,
+              "exempt": "the cell is the words 'attribution below'; the attribution numbers are in the text and in m5b2a.*"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:d026",
+      "rows": [
+        {
+          "key": "real (the 328 written rows)",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                "d026.real",
+                "d026.per_seed"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "permuted_rows (derangement of the same row values, occupancy untouched)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.permuted"
+            }
+          ]
+        },
+        {
+          "key": "zeroed_rows (zeros, occupancy untouched)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.zeroed"
+            }
+          ]
+        },
+        {
+          "key": "reader_off (base model, reader off)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.reader_off"
+            }
+          ]
+        },
+        {
+          "key": "paired margin real - control",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                "d026.margin",
+                "d026.margin_ci"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:frames",
+      "rows": [
+        {
+          "key": "write phrasings --- frame-covered",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.write_frame"
+            },
+            {
+              "col": 3,
+              "metric": "d026.frame_n"
+            }
+          ]
+        },
+        {
+          "key": "novel frames --- frame-generalised",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.novel_frame"
+            },
+            {
+              "col": 3,
+              "metric": "d026.frame_n"
+            }
+          ]
+        },
+        {
+          "key": "beyond the carry horizon (8 tokens)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.beyond_horizon"
+            },
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "d026:raw.frames.beyond_horizon.n",
+                  "fmt": "%d"
+                }
+              ],
+              "why": "the n column; the registered d026.horizon_n renders '0/123', a fraction"
+            }
+          ]
+        },
+        {
+          "key": "alias (subject spelling never written)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.alias"
+            },
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "d026:raw.frames.alias.n",
+                  "fmt": "%d"
+                }
+              ],
+              "why": "the n column, same denominator as the horizon group"
+            }
+          ]
+        },
+        {
+          "key": "coverage cell: a written address is injected",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.injected"
+            },
+            {
+              "col": 3,
+              "metric": "d026.injected_n"
+            }
+          ]
+        },
+        {
+          "key": "coverage cell: no source address",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d026.no_source"
+            },
+            {
+              "col": 3,
+              "metric": "d026.no_source_n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:d027k",
+      "rows": [
+        {
+          "key": "real",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027k.real"
+            },
+            {
+              "col": 3,
+              "metric": "d027k.real_first_token"
+            }
+          ]
+        },
+        {
+          "key": "permuted_rows",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027k.permuted"
+            },
+            {
+              "col": 3,
+              "metric": "d027k.permuted_first_token"
+            }
+          ]
+        },
+        {
+          "key": "zeroed_rows",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027k.zeroed"
+            },
+            {
+              "col": 3,
+              "metric": "d027k.zeroed_first_token"
+            }
+          ]
+        },
+        {
+          "key": "reader_off (base)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027k.reader_off"
+            },
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "d027-knowledge:raw.arms.reader_off.first_token",
+                  "fmt": "%.4f"
+                }
+              ],
+              "why": "the base model's first-token recall has no registered id; the exact-match column does (d027k.reader_off)"
+            }
+          ]
+        },
+        {
+          "key": "paired: real - permuted +0.2617 [+0.2109, +0.3138]; real - zeroed +0.2682 [+0.2174, +0.3203]",
+          "cells": [
+            {
+              "col": 1,
+              "tokens": [
+                "d027k.margin_permuted",
+                "d027k.margin_permuted_ci",
+                "d027k.margin_zeroed",
+                "d027k.margin_zeroed_ci"
+              ],
+              "why": "a \\multicolumn row: the numbers are in column 1"
+            }
+          ]
+        },
+        {
+          "key": "fact-clustered (32 units): +0.2617 [0.1667, 0.3646] and +0.2682 [0.1706, 0.3724]",
+          "cells": [
+            {
+              "col": 1,
+              "tokens": [
+                "d027k.screen_passed",
+                "d027k.margin_permuted",
+                "d027k.clustered_permuted_ci",
+                "d027k.margin_zeroed",
+                "d027k.clustered_zeroed_ci"
+              ],
+              "why": "'32 units' is the 32 facts that passed the base-ignorance screen (d027k.screen_passed); the point estimates repeat the paired row above them"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:popqa",
+      "rows": [
+        {
+          "key": "real (donor rows)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.real"
+            },
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "m5b2b:raw.recall_per_seed.real",
+                  "fmt": "%.4f"
+                }
+              ],
+              "why": "the real arm's recall is identical in all three seeds; no per-seed id is registered"
+            }
+          ]
+        },
+        {
+          "key": "permuted (content destroyed)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.permuted"
+            },
+            {
+              "col": 3,
+              "metric": "m5b2b.permuted_per_seed"
+            }
+          ]
+        },
+        {
+          "key": "zeroed (constant vector)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.zeroed"
+            },
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "m5b2b:raw.recall_per_seed.zeroed",
+                  "fmt": "%.4f"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "param_matched_ffn (no table)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.ffn"
+            },
+            {
+              "col": 3,
+              "metric": "m5b2b.ffn_per_seed"
+            }
+          ]
+        },
+        {
+          "key": "param_matched_lora (no table)",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.lora"
+            },
+            {
+              "col": 3,
+              "metric": "m5b2b.lora_per_seed"
+            }
+          ]
+        },
+        {
+          "key": "base model, no reader",
+          "cells": [
+            {
+              "col": 2,
+              "raw": [
+                {
+                  "path": "m5b2b:raw.recall_mean.base",
+                  "fmt": "%.1f"
+                }
+              ],
+              "why": "the screen fixes base recall at 0.0 by construction, so no id registers it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:popqa-margins",
+      "rows": [
+        {
+          "key": "real - permuted",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.margin_permuted"
+            },
+            {
+              "col": 3,
+              "metric": "m5b2b.margin_permuted_ci"
+            }
+          ]
+        },
+        {
+          "key": "real - zeroed",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.margin_zeroed"
+            },
+            {
+              "col": 3,
+              "metric": "m5b2b.margin_zeroed_ci"
+            }
+          ]
+        },
+        {
+          "key": "real - FFN",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.margin_ffn"
+            },
+            {
+              "col": 3,
+              "metric": "m5b2b.margin_ffn_ci"
+            }
+          ]
+        },
+        {
+          "key": "real - LoRA",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "m5b2b.margin_lora"
+            },
+            {
+              "col": 3,
+              "metric": "m5b2b.margin_lora_ci"
+            },
+            {
+              "col": 4,
+              "exempt": "the verdict word and the phrase 'CI excludes 0'; the comparison itself is column 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:kernelgen",
+      "note": "the table whose zeroed/fast_1 cell printed 0.10 against 0.20: PASS 4 binds all 15 cells",
+      "rows": [
+        {
+          "key": "base",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027p2.base_correct"
+            },
+            {
+              "col": 3,
+              "metric": "d027p2.base_fast1"
+            },
+            {
+              "col": 4,
+              "metric": "d027p2.base_speedup"
+            }
+          ]
+        },
+        {
+          "key": "memory",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027p2.memory_correct"
+            },
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "d027-kernelgen:raw.arms.memory.fast_1",
+                  "fmt": "%.2f"
+                }
+              ],
+              "why": "the block registers fast_1 only for the base and zeroed arms; this cell is bound to the receipt field itself"
+            },
+            {
+              "col": 4,
+              "metric": "d027p2.memory_speedup"
+            }
+          ]
+        },
+        {
+          "key": "permuted",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027p2.permuted_correct"
+            },
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "d027-kernelgen:raw.arms.permuted.fast_1",
+                  "fmt": "%.2f"
+                }
+              ],
+              "why": "as the memory row"
+            },
+            {
+              "col": 4,
+              "metric": "d027p2.permuted_speedup"
+            }
+          ]
+        },
+        {
+          "key": "zeroed",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027p2.zeroed_correct"
+            },
+            {
+              "col": 3,
+              "metric": "d027p2.zeroed_fast1"
+            },
+            {
+              "col": 4,
+              "metric": "d027p2.zeroed_speedup"
+            }
+          ]
+        },
+        {
+          "key": "memory_hidden",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d027p2.hidden_correct"
+            },
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "d027-kernelgen:raw.arms.memory_hidden.fast_1",
+                  "fmt": "%.2f"
+                }
+              ],
+              "why": "as the memory row"
+            },
+            {
+              "col": 4,
+              "metric": "d027p2.hidden_speedup"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:broad",
+      "rows": [
+        {
+          "key": "MMLU-1000, 5-shot, likelihood",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d028.mmlu_base"
+            },
+            {
+              "col": 3,
+              "metric": "d028.mmlu_real"
+            },
+            {
+              "col": 4,
+              "metric": "d028.mmlu_permuted"
+            },
+            {
+              "col": 5,
+              "tokens": [
+                "d028.mmlu_delta_base",
+                "d028.mmlu_p_base"
+              ]
+            },
+            {
+              "col": 6,
+              "tokens": [
+                "d028.mmlu_delta_permuted",
+                "d028.mmlu_p_permuted"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "ARC-Challenge-1172, 0-shot, likelihood",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d028.arc_base"
+            },
+            {
+              "col": 3,
+              "metric": "d028.arc_real"
+            },
+            {
+              "col": 4,
+              "raw": [
+                {
+                  "path": "d028:raw.blocks.arc.graft_permuted.accuracy",
+                  "fmt": "%.4f"
+                }
+              ],
+              "why": "no arc_permuted id; the accuracy is the same 0.9505 as the real arm and is bound to the receipt field"
+            },
+            {
+              "col": 5,
+              "tokens": [
+                "d028.arc_delta_base"
+              ],
+              "why": "the delta is registered; the exact McNemar p is bound to the receipt field below",
+              "raw": [
+                {
+                  "path": "d028:raw.comparisons[\"arc:real_vs_base\"].p",
+                  "fmt": "%.2f"
+                }
+              ]
+            },
+            {
+              "col": 6,
+              "tokens": [
+                "d028.arc_delta_permuted"
+              ],
+              "raw": [
+                {
+                  "path": "d028:raw.comparisons[\"arc:real_vs_permuted\"].p",
+                  "fmt": "%.2f"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "HumanEval-73, execution pass@1",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d028.humaneval_base"
+            },
+            {
+              "col": 3,
+              "metric": "d028.humaneval_real"
+            },
+            {
+              "col": 4,
+              "metric": "d028.humaneval_permuted"
+            },
+            {
+              "col": 5,
+              "tokens": [
+                {
+                  "path": "d028:raw.comparisons[\"humaneval:real_vs_base\"].delta",
+                  "fmt": "%.4f"
+                }
+              ],
+              "why": "no humaneval real-vs-base delta id; bound to the receipt field",
+              "raw": [
+                {
+                  "path": "d028:raw.comparisons[\"humaneval:real_vs_base\"].p",
+                  "fmt": "%.2f"
+                }
+              ]
+            },
+            {
+              "col": 6,
+              "tokens": [
+                "d028.humaneval_delta_permuted"
+              ],
+              "raw": [
+                {
+                  "path": "d028:raw.comparisons[\"humaneval:real_vs_permuted\"].p",
+                  "fmt": "%.2f"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "Lean-25, lake env lean",
+          "cells": [
+            {
+              "col": 2,
+              "metric": "d028.lean_base"
+            },
+            {
+              "col": 3,
+              "metric": "d028.lean_real"
+            },
+            {
+              "col": 4,
+              "metric": "d028.lean_permuted"
+            },
+            {
+              "col": 5,
+              "tokens": [
+                "d028.lean_delta_base",
+                "d028.lean_p_base"
+              ]
+            },
+            {
+              "col": 6,
+              "tokens": [
+                "d028.lean_delta_permuted",
+                "d028.lean_p_permuted"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "composite (2,270 paired items)",
+          "cells": [
+            {
+              "col": 5,
+              "tokens": [
+                "d028.composite_delta"
+              ],
+              "why": "the composite p is bound to the receipt field: d028.composite_p renders 'p = 0.63', which is the prose spelling, not the table's '(0.63)'",
+              "raw": [
+                {
+                  "path": "d028:raw.composite.real_vs_base.p",
+                  "fmt": "%.2f"
+                }
+              ]
+            },
+            {
+              "col": 6,
+              "tokens": [
+                "d028.composite_delta_permuted"
+              ],
+              "raw": [
+                {
+                  "path": "d028:raw.composite.real_vs_permuted.p",
+                  "fmt": "%.3f"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:programme",
+      "rows": [
+        {
+          "key": "M5a, built-for-recipient table",
+          "cells": [
+            {
+              "col": 4,
+              "tokens": [
+                "m5a.real_mean",
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.zeroed_values",
+                  "fmt": "%.1f"
+                }
+              ],
+              "why": "'all sabotage controls 0.0%' is the sabotage arms' mean, held in raw only"
+            }
+          ]
+        },
+        {
+          "key": "M5b-0/1/2a, donor NLL",
+          "cells": [
+            {
+              "col": 4,
+              "tokens": [
+                "m5b0.content"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "M5b-2b, donor PopQA",
+          "cells": [
+            {
+              "col": 4,
+              "tokens": [
+                "m5b2b.margin_permuted"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "D-026 / D-027 P1a, real-fact write",
+          "cells": [
+            {
+              "col": 4,
+              "tokens": [
+                {
+                  "metric": "d026.real",
+                  "scale": 100,
+                  "fmt": "%.1f"
+                },
+                {
+                  "metric": "d026.novel_frame",
+                  "scale": 100,
+                  "fmt": "%.1f"
+                },
+                {
+                  "metric": "d026.permuted",
+                  "fmt": "%.1f"
+                },
+                {
+                  "metric": "d026.retention",
+                  "fmt": "%.1f"
+                }
+              ],
+              "why": "the row prints the shares as percentages (25.5% / 28.7%) and the controls as fractions (0.0%)"
+            }
+          ]
+        },
+        {
+          "key": "D-027 P2, kernel generation",
+          "cells": [
+            {
+              "col": 4,
+              "tokens": [
+                "d027p2.memory_correct",
+                "d027p2.base_correct",
+                "d027p2.injection_fraction"
+              ],
+              "ignore": [
+                "0/20"
+              ],
+              "why": "'0/20 flips' is the 0-of-20 probe numerator over its 20 steps (d027p2.probe_flips renders '0 of 20', d027p2.probe_steps is not registered); no registered rendering gives the fraction token"
+            }
+          ]
+        },
+        {
+          "key": "D-028, broad benchmarks",
+          "cells": [
+            {
+              "col": 2,
+              "tokens": [
+                "d028.composite_n"
+              ]
+            },
+            {
+              "col": 4,
+              "tokens": [
+                "d028.composite_delta",
+                "d028.composite_p"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "tab:controls",
+      "rows": [
+        {
+          "key": "permuted",
+          "cells": []
+        },
+        {
+          "key": "zeroed",
+          "cells": [
+            {
+              "col": 3,
+              "tokens": [
+                "m5b2b.zeroed",
+                "m5b2b.permuted"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "param_matched_ffn",
+          "cells": []
+        },
+        {
+          "key": "param_matched_lora",
+          "cells": []
+        },
+        {
+          "key": "reader_off",
+          "cells": []
+        },
+        {
+          "key": "shuffled_addresses, permuted_keys, random_table",
+          "cells": [
+            {
+              "col": 3,
+              "raw": [
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.random_table",
+                  "fmt": "%.4f"
+                },
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.permuted_keys",
+                  "fmt": "%.4f"
+                },
+                {
+                  "path": "m5a:raw.gate4.per_arm_means.shuffled_addresses",
+                  "fmt": "%.4f"
+                }
+              ],
+              "all_equal": true,
+              "why": "'all 0.0000 in the positive control'; the block registers no id for those means"
+            }
+          ]
+        },
+        {
+          "key": "block_swap",
+          "cells": [
+            {
+              "col": 3,
+              "tokens": [
+                "m5b2a.swap_minus_l1"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
