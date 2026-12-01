@@ -1,0 +1,21 @@
+# LaTeX build products: the source and the PDF are tracked, the rest is not
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# editor / OS
+.DS_Store
+*.swp

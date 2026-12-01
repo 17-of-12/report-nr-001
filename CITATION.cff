@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "Grafting Is Not Pretraining: A Pre-Registered Negative Result on Post-Hoc Conditional-Memory Grafts"
+message: "If you cite this work, cite this repository and the manuscript it carries."
+authors:
+  - family-names: "Austin"
+    given-names: "Shawn"
+    email: "austinsr@17of12.com"
+    orcid: "https://orcid.org/0009-0008-8931-0783"
+type: software
+repository-code: "https://github.com/17-of-12/report-nr-001"
+date-released: "2026-12-02"
+license: MIT
+keywords:
+  - conditional memory
+  - Engram
+  - negative result
+  - graft
+  - pretraining
+  - replication
