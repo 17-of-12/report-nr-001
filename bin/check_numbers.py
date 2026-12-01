@@ -1322,11 +1322,20 @@ arm & hits & p \\
             bad += 1
         print(f"{'ok' if ok else 'MISMATCH':9} PASS 2c accepts a registered README number: "
               f"{rm_failures}")
-        # a re-spelled README exemption that drifts from the registry must fail
-        drifted = {k: dict(v) for k, v in metrics.items()}
-        drifted["d026.real"] = {**drifted["d026.real"], "value": 0.26}
-        _r, drift_failures, _c = check_readme("the real arm reaches 25.5 % of phrasings",
-                                              drifted)
+        # a re-spelled README exemption that drifts from the registry must fail.
+        # The exemption is injected for this check only: once the percentage renderings were
+        # registered, no *live* exemption of this kind remained, and a test bound to one would
+        # have gone quiet when that exemption was withdrawn (found 2026-12-01).
+        probe = {"tokens": ["25.5"], "metric": "d026.real", "scale": 100, "fmt": "%.1f",
+                 "why": "self-test probe"}
+        README_EXEMPT.append(probe)
+        try:
+            drifted = {k: dict(v) for k, v in metrics.items()}
+            drifted["d026.real"] = {**drifted["d026.real"], "value": 0.26}
+            _r, drift_failures, _c = check_readme("the real arm reaches 25.5 % of phrasings",
+                                                  drifted)
+        finally:
+            README_EXEMPT.remove(probe)
         ok = any("stale" in f or "out of date" in f for f in drift_failures)
         if not ok:
             bad += 1
