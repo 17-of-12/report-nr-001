@@ -331,7 +331,7 @@ Machine-readable metadata is in [`CITATION.cff`](CITATION.cff).
 
 ## License
 
-Code (`bin/`) is MIT — see [`LICENSE.md`](LICENSE.md). The paper, documentation and the released data
+Code (`bin/`) is MITNC-1.0 (`LicenseRef-MITNC-1.0`) — see [`LICENSE.md`](LICENSE.md). The paper, documentation and the released data
 are CC BY 4.0 — see [`LICENSE-CC-BY-4.0`](LICENSE-CC-BY-4.0).
 
 ## About the numbering line

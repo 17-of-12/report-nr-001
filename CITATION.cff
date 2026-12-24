@@ -9,7 +9,7 @@ authors:
 type: software
 repository-code: "https://github.com/17-of-12/report-nr-001"
 date-released: "2026-12-01"
-license: MIT
+license: LicenseRef-MITNC-1.0
 keywords:
   - conditional memory
   - Engram
